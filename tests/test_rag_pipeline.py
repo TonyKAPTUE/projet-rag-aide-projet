@@ -1,10 +1,10 @@
 """
-Automated verification tests for the Student Engineering RAG Assistant:
+Automated verification tests for the Student Engineering RAG Assistant (Weeks 1-3):
 1. Sample generation (BME280 PDF datasheet + CSV calibration dataset + JSON I2C comparison)
 2. Document extraction (exact page citations for PDF, row citations & statistics for CSV/JSON)
 3. Hybrid semantic vectorization and retrieval accuracy
 4. RAG generation with Qwen2.5-7B-Instruct & zero-emoji guarantee
-5. FastAPI endpoints (/api/status, /api/documents, /api/chat)
+5. Week 3 modules: quantitative benchmark (Recall@3 / MRR), hardware/firmware integration kit, and Markdown report export
 """
 from fastapi.testclient import TestClient
 
@@ -60,6 +60,28 @@ def run_all_tests() -> None:
     # Clean up test uploaded doc
     res_del = client.delete(f"/api/documents/{up_doc_id}")
     assert res_del.status_code == 200
+
+    # 5. Week 3 — Quantitative RAG Benchmark endpoint
+    res_bench = client.get("/api/week3/benchmark?top_k=3")
+    assert res_bench.status_code == 200, res_bench.text
+    bench = res_bench.json()
+    assert bench["total_cases"] == 6
+    assert bench["recall_at_k"] >= 0.8, f"Recall@3 too low: {bench}"
+    print(f"[OK] /api/week3/benchmark: Recall@1={bench['recall_at_1']*100:.1f}%, Recall@3={bench['recall_at_k']*100:.1f}%, MRR={bench['mrr']:.3f}, avg={bench['avg_latency_ms']} ms")
+
+    # 6. Week 3 — Hardware/Firmware Integration Kit endpoint
+    res_int = client.get("/api/week3/integration?mcu=arduino_5v&profile=drone")
+    assert res_int.status_code == 200, res_int.text
+    kit = res_int.json()
+    assert "Level Shifter" in kit["mcu"]["voltage_warning"]
+    assert "REG_CTRL_HUM" in kit["firmware_code"]
+    print(f"[OK] /api/week3/integration: MCU={kit['mcu']['mcu_name']}, Profile={kit['profile']['label']}")
+
+    # 7. Week 3 — Markdown Report export endpoint
+    res_rep = client.get("/api/week3/report")
+    assert res_rep.status_code == 200, res_rep.text
+    assert "Rapport d'Avancement — Semaine 3" in res_rep.text
+    print(f"[OK] /api/week3/report: generated {len(res_rep.text)} chars Markdown report")
 
 
 if __name__ == "__main__":

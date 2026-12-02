@@ -184,10 +184,13 @@
     <aside class="panel-inspector" aria-label="Sources citées et inspecteur de segments">
       <div class="inspector-tabs">
         <button type="button" class="inspector-tab active" id="tab-btn-citations">
-          Citations RAG (<span id="citation-count-badge">0</span>)
+          Citations (<span id="citation-count-badge">0</span>)
         </button>
         <button type="button" class="inspector-tab" id="tab-btn-explorer">
-          Inspecteur Document
+          Document
+        </button>
+        <button type="button" class="inspector-tab" id="tab-btn-week3">
+          Semaine 3
         </button>
       </div>
 
@@ -202,6 +205,46 @@
       <div class="inspector-content" id="tab-panel-explorer" style="display: none;">
         <div class="empty-notice">
           Cliquez sur un document dans la colonne de gauche pour inspecter ses segments vectorisés, ses tensions détectées ou ses statistiques numériques.
+        </div>
+      </div>
+
+      <!-- Tab 3: Semaine 3 — Câblage, Code Firmware, Benchmark & Rapport -->
+      <div class="inspector-content" id="tab-panel-week3" style="display: none;">
+        <div class="citation-card">
+          <div class="citation-header">
+            <span class="citation-ref-badge">Livrable Semaine 3</span>
+            <a href="/api/week3/report" class="btn btn-primary" style="padding: 0.22rem 0.55rem; font-size: 0.72rem;" download="Rapport_Semaine_3_RAG.md">
+              Rapport .MD
+            </a>
+          </div>
+          <div class="citation-section">Kit d'Intégration Matérielle &amp; Firmware</div>
+          <div style="display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 0.6rem;">
+            <select id="w3-mcu-select" class="form-input" style="padding: 0.35rem 0.5rem; font-size: 0.76rem;">
+              <option value="esp32">ESP32 (Logique 3.3V — I2C Direct)</option>
+              <option value="stm32">STM32 Nucleo (3.3V — HAL I2C1)</option>
+              <option value="arduino_5v">Arduino Uno 5V (Level Shifter requis)</option>
+            </select>
+            <select id="w3-profile-select" class="form-input" style="padding: 0.35rem 0.5rem; font-size: 0.76rem;">
+              <option value="meteo">Station Météo Batterie (0.18 µA — EXP-02)</option>
+              <option value="drone">Altimètre Drone (0.21 Pa — EXP-05)</option>
+              <option value="hvac">Régulation Intérieure CVC (4.95 µA — EXP-04)</option>
+            </select>
+          </div>
+          <div id="w3-wiring-box" class="citation-excerpt" style="margin-bottom: 0.5rem;"></div>
+          <div id="w3-firmware-box" class="citation-excerpt" style="max-height: 175px;"></div>
+        </div>
+
+        <div class="citation-card">
+          <div class="citation-header">
+            <span class="citation-ref-badge">Benchmark RAG</span>
+            <button type="button" class="btn" id="btn-run-w3-bench" style="padding: 0.2rem 0.5rem; font-size: 0.72rem;">
+              Exécuter (6 tests)
+            </button>
+          </div>
+          <div id="w3-benchmark-summary" class="citation-section">Recall@3, MRR &amp; Latence</div>
+          <div id="w3-benchmark-results" class="citation-excerpt" style="max-height: 220px;">
+            Cliquez sur « Exécuter (6 tests) » pour évaluer la précision de récupération sur les datasheets et datasets.
+          </div>
         </div>
       </div>
     </aside>

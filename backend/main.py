@@ -14,12 +14,14 @@ from typing import Any
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from backend.evaluator import evaluate_rag_retrieval
 from backend.extractor import extract_document
 from backend.generator import DEFAULT_MODEL_ID, generate_rag_answer
+from backend.project_assistant import generate_integration_kit, generate_week3_markdown_report
 from backend.sample_generator import ensure_sample_files
 from backend.vectorizer import SemanticVectorStore
 
@@ -232,6 +234,31 @@ def query_rag_assistant(req: ChatQueryRequest) -> dict[str, Any]:
             "etape_4_generation": result.model_used,
         },
     }
+
+
+@app.get("/api/week3/benchmark")
+def get_week3_benchmark(top_k: int = 3) -> dict[str, Any]:
+    """Run the Week 3 automated RAG retrieval benchmark (Recall@1, Recall@K, MRR, latency)."""
+    if not vector_store.chunks:
+        raise HTTPException(status_code=400, detail="Aucun document indexé pour exécuter le benchmark.")
+    return evaluate_rag_retrieval(vector_store, top_k=max(1, min(top_k, 10)))
+
+
+@app.get("/api/week3/integration")
+def get_week3_integration(mcu: str = "esp32", profile: str = "meteo") -> dict[str, Any]:
+    """Return verified hardware wiring matrix, C/C++ firmware init code, and checklist for Week 3."""
+    return generate_integration_kit(mcu_key=mcu, profile_key=profile)
+
+
+@app.get("/api/week3/report")
+def get_week3_report() -> PlainTextResponse:
+    """Return the dynamically generated Week 3 technical progress report in Markdown format."""
+    report_md = generate_week3_markdown_report(vector_store, runtime_config["model_id"])
+    return PlainTextResponse(
+        content=report_md,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="Rapport_Semaine_3_RAG.md"'},
+    )
 
 
 # Serve static frontend assets

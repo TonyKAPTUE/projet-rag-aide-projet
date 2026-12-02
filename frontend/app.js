@@ -35,8 +35,10 @@ const btnClearChat = document.getElementById('btn-clear-chat');
 
 const tabBtnCitations = document.getElementById('tab-btn-citations');
 const tabBtnExplorer = document.getElementById('tab-btn-explorer');
+const tabBtnWeek3 = document.getElementById('tab-btn-week3');
 const tabPanelCitations = document.getElementById('tab-panel-citations');
 const tabPanelExplorer = document.getElementById('tab-panel-explorer');
+const tabPanelWeek3 = document.getElementById('tab-panel-week3');
 const citationCountBadge = document.getElementById('citation-count-badge');
 
 const configModal = document.getElementById('config-modal');
@@ -114,24 +116,26 @@ function formatInlineTokens(text) {
 }
 
 /**
- * Switch right-hand inspector tabs ("citations" | "explorer")
+ * Switch right-hand inspector tabs ("citations" | "explorer" | "week3")
  */
 function switchInspectorTab(tabName) {
-  if (tabName === 'citations') {
-    tabBtnCitations.classList.add('active');
-    tabBtnExplorer.classList.remove('active');
-    tabPanelCitations.style.display = 'flex';
-    tabPanelExplorer.style.display = 'none';
-  } else {
-    tabBtnExplorer.classList.add('active');
-    tabBtnCitations.classList.remove('active');
-    tabPanelExplorer.style.display = 'flex';
-    tabPanelCitations.style.display = 'none';
-  }
+  tabBtnCitations.classList.toggle('active', tabName === 'citations');
+  tabBtnExplorer.classList.toggle('active', tabName === 'explorer');
+  if (tabBtnWeek3) tabBtnWeek3.classList.toggle('active', tabName === 'week3');
+
+  tabPanelCitations.style.display = tabName === 'citations' ? 'flex' : 'none';
+  tabPanelExplorer.style.display = tabName === 'explorer' ? 'flex' : 'none';
+  if (tabPanelWeek3) tabPanelWeek3.style.display = tabName === 'week3' ? 'flex' : 'none';
 }
 
 tabBtnCitations.addEventListener('click', () => switchInspectorTab('citations'));
 tabBtnExplorer.addEventListener('click', () => switchInspectorTab('explorer'));
+if (tabBtnWeek3) {
+  tabBtnWeek3.addEventListener('click', () => {
+    switchInspectorTab('week3');
+    loadWeek3Integration();
+  });
+}
 
 /**
  * Fetch and refresh corpus status and model telemetry.
@@ -635,5 +639,61 @@ configForm.addEventListener('submit', async (e) => {
   }
 });
 
+/**
+ * Week 3 Module: Hardware/Firmware Integration Kit & RAG Benchmark Runner
+ */
+const w3McuSelect = document.getElementById('w3-mcu-select');
+const w3ProfileSelect = document.getElementById('w3-profile-select');
+const w3WiringBox = document.getElementById('w3-wiring-box');
+const w3FirmwareBox = document.getElementById('w3-firmware-box');
+const btnRunW3Bench = document.getElementById('btn-run-w3-bench');
+const w3BenchSummary = document.getElementById('w3-benchmark-summary');
+const w3BenchResults = document.getElementById('w3-benchmark-results');
+
+async function loadWeek3Integration() {
+  if (!w3McuSelect || !w3ProfileSelect) return;
+  try {
+    const mcu = encodeURIComponent(w3McuSelect.value);
+    const profile = encodeURIComponent(w3ProfileSelect.value);
+    const res = await fetch(`/api/week3/integration?mcu=${mcu}&profile=${profile}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const lines = [data.mcu.voltage_warning, ''];
+    data.mcu.connections.forEach((c) => {
+      lines.push(`${c.pin_sensor} -> ${c.pin_mcu} (${c.note})`);
+    });
+    w3WiringBox.textContent = lines.join('\n');
+    w3FirmwareBox.textContent = data.firmware_code;
+  } catch (err) {
+    console.error('Erreur kit Semaine 3:', err);
+  }
+}
+
+async function runWeek3Benchmark() {
+  if (!btnRunW3Bench) return;
+  btnRunW3Bench.disabled = true;
+  btnRunW3Bench.textContent = 'Évaluation...';
+  try {
+    const res = await fetch('/api/week3/benchmark?top_k=3');
+    if (!res.ok) return;
+    const data = await res.json();
+    w3BenchSummary.textContent = `Recall@3 : ${(data.recall_at_k * 100).toFixed(1)} % · MRR : ${data.mrr.toFixed(3)} · ${data.avg_latency_ms} ms/req`;
+    const rows = data.cases.map(
+      (c) => `[${c.case_id}] ${c.passed ? 'OK' : 'ECHEC'} (Rang #${c.matched_rank}) | Score ${(c.top1_score * 100).toFixed(1)} % -> ${c.retrieved_top1}`
+    );
+    w3BenchResults.textContent = rows.join('\n');
+  } catch (err) {
+    console.error('Erreur benchmark Semaine 3:', err);
+  } finally {
+    btnRunW3Bench.disabled = false;
+    btnRunW3Bench.textContent = 'Exécuter (6 tests)';
+  }
+}
+
+if (w3McuSelect) w3McuSelect.addEventListener('change', loadWeek3Integration);
+if (w3ProfileSelect) w3ProfileSelect.addEventListener('change', loadWeek3Integration);
+if (btnRunW3Bench) btnRunW3Bench.addEventListener('click', runWeek3Benchmark);
+
 // Initialize on load
 refreshStatus();
+loadWeek3Integration();
